@@ -14,6 +14,7 @@ https://github.com/user-attachments/assets/a682dbe5-bec8-4c03-af99-07ef7fa1f529
 <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-black" alt="MCP server"></a>
 <a href="docs/connect-your-ai.md"><img src="https://img.shields.io/badge/works%20with-any%20MCP%20app-orange" alt="Works with any MCP app"></a>
 <a href="#choose-how-to-run-it"><img src="https://img.shields.io/badge/self--hosted-computer%20%C2%B7%20own%20server-green" alt="Self-hosted"></a>
+<a href="https://glama.ai/mcp/servers/Self-hosted-MCP/Encryptor-MCP"><img src="https://glama.ai/mcp/servers/Self-hosted-MCP/Encryptor-MCP/badges/score.svg" alt="Self-hosted-MCP/Encryptor-MCP MCP server"></a>
 </p>
 
 <p align="center">
