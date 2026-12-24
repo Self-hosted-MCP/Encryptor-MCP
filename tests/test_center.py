@@ -2,6 +2,8 @@
 """The control center (a computer and a server), the web version's AI-app login, and what each app may do."""
 import asyncio
 import re
+import json
+import hashlib
 import shutil
 
 import pytest
@@ -539,3 +541,51 @@ def test_server_pages_answer_only_their_own_address(hosted):
     client, _, _ = hosted
     assert client.get("/", headers={"host": "evil.example"}).status_code == 421
     assert client.get("/signin", headers={"host": "localhost"}).status_code == 200
+
+
+# ---------------------------------------------------------------- remembered sign-ins and the passphrase
+
+def remembered(client):
+    """Signs in with "remember", and returns the sign-ins file and its one entry."""
+    server._center.sessions.path.unlink(missing_ok=True)
+    server._center.sessions.items.clear()
+    r = client.post("/signin", data={"passphrase": PASS, "remember": "yes"}, headers={"origin": "http://localhost"},
+                    follow_redirects=False)
+    assert "Max-Age=7776000" in r.headers["set-cookie"]
+    path = server._center.sessions.path
+    (entry,) = json.loads(path.read_text()).values()
+    return path, entry
+
+
+def after_restart(path):
+    from encryptor_mcp.store import mark_ok, passphrase_mark
+    from encryptor_mcp.auth import Sessions
+    return Sessions(lambda: passphrase_mark(server.config()), path, None, lambda s: mark_ok(s, server.config()))
+
+
+def test_a_remembered_sign_in_keeps_only_a_slow_hash(hosted, monkeypatch):
+    client, _, _ = hosted
+    path, entry = remembered(client)
+    from encryptor_mcp.store import check_passphrase
+    assert entry["pp"].startswith("pbkdf2:600000:") and check_passphrase(PASS, entry["pp"])
+    assert len(after_restart(path).items) == 1
+    assert "Sign-ins, last 7 days" in client.get("/activity").text
+    monkeypatch.setenv("LOGIN_PASSPHRASE", "another-passphrase")
+    assert "Sign-ins, last 7 days" not in client.get("/activity").text
+
+
+def test_with_login_hash_older_sign_ins_keep_working(hosted, monkeypatch):
+    client, _, _ = hosted
+    from encryptor_mcp.store import hash_passphrase
+    stored = hash_passphrase(PASS)
+    monkeypatch.setenv("LOGIN_HASH", stored)
+    path, entry = remembered(client)
+    assert entry["pp"] == hashlib.sha256(stored.encode()).hexdigest()[:16]   # the same as before
+    assert len(after_restart(path).items) == 1
+
+
+def test_sign_ins_that_no_longer_work_leave_the_file(hosted):
+    client, _, _ = hosted
+    path, entry = remembered(client)
+    path.write_text(json.dumps({"x": {**entry, "pp": "0123456789abcdef"}}))
+    assert after_restart(path).items == {} and json.loads(path.read_text()) == {}

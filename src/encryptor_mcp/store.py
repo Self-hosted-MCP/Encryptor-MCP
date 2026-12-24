@@ -9,6 +9,7 @@ import json
 import os
 import secrets
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 
@@ -59,6 +60,33 @@ def check_passphrase(passphrase: str, stored: str) -> bool:
         return hmac.compare_digest(hash_passphrase(passphrase, bytes.fromhex(salt), int(rounds)), stored.replace("$", ":"))
     except Exception:
         return False
+
+
+@lru_cache(maxsize=4)
+def _plain_mark(passphrase: str) -> str:
+    return hash_passphrase(passphrase)
+
+
+@lru_cache(maxsize=256)
+def _same_passphrase(passphrase: str, stored: str) -> bool:
+    return check_passphrase(passphrase, stored)
+
+
+def passphrase_mark(cfg: dict) -> str:
+    """Kept with each sign-in, so a new passphrase signs every browser out. A plain LOGIN_PASSPHRASE is hashed the
+    slow way, like set-passphrase does; the result is kept in memory because pages ask for it on every request."""
+    if cfg.get("LOGIN_HASH"):
+        return hashlib.sha256(cfg["LOGIN_HASH"].encode()).hexdigest()[:16]
+    plain = cfg.get("LOGIN_PASSPHRASE", "")
+    return _plain_mark(plain) if plain else ""
+
+
+def mark_ok(stored: str, cfg: dict) -> bool:
+    """Whether a sign-in's mark belongs to the passphrase that is set now."""
+    plain = cfg.get("LOGIN_PASSPHRASE", "")
+    if plain and not cfg.get("LOGIN_HASH"):
+        return _same_passphrase(plain, stored)
+    return hmac.compare_digest(stored, passphrase_mark(cfg))
 
 
 def token_key(token: str) -> str:

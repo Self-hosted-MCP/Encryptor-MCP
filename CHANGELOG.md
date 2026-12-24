@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Security: the sign-ins you asked to remember on the control center of the web version are stored in a safer way.
+- After this update, sign in to the control center of the web version once more if your passphrase is set as `LOGIN_PASSPHRASE`. With `LOGIN_HASH` (from `set-passphrase`) you stay signed in. Connected AI apps stay connected, and your passphrase stays the same.
+
 ## 0.1.12 (2026-11-25)
 
 - Security update: `opentelemetry-api`, a library the server uses through the MCP SDK, moves to 1.45.2. The older version could be slowed down by a specially made request header.

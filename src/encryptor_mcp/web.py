@@ -76,12 +76,12 @@ class Center:
     """
 
     def __init__(self, journal_for, view, save, hosted: bool = False, check=None, lockout=None, provider=None,
-                 secure: bool = False, mark=lambda: "", sessions_file=None, log_file=None, lock_all=None,
+                 secure: bool = False, mark=lambda: "", mark_ok=lambda stored: stored == "", sessions_file=None, log_file=None, lock_all=None,
                  health=None, fingerprints=None, readlog=None, log_read=None):
         self.journal_for, self.view, self.save = journal_for, view, save
         self.hosted, self.check, self.provider, self.secure = hosted, check, provider, secure
         self.lockout = lockout or Lockout()
-        self.sessions = Sessions(mark, sessions_file, log_file)
+        self.sessions = Sessions(mark, sessions_file, log_file, mark_ok)
         self.lock_all = lock_all   # locks every vault (and removes Finder mounts); from server.py
         self.health = health       # session -> (findings, note): the health check plus fingerprints
         self.fingerprints = fingerprints
