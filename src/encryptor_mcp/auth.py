@@ -270,7 +270,8 @@ def describe_agent(ua: str) -> str:
 class Sessions:
     """Control center sign-ins: a random cookie, kept only as a fingerprint, each with its own form token.
     Normal sign-ins end when the program stops; "remember this device" ones last 90 days and are kept in a file
-    (path) on the web version. A new passphrase (mark() changes) signs everyone out. log_path keeps 7 days of
+    (path) on the web version. A new passphrase signs everyone out: mark() is kept
+    with each sign-in, and mark_ok(mark) stops being true. log_path keeps 7 days of
     sign-in attempts: when, how, which browser, from where, right or wrong. Never a passphrase."""
 
     TTL = 12 * 3600
@@ -278,13 +279,17 @@ class Sessions:
     LINK_TTL = 5 * 60
     LOG_DAYS = 7
 
-    def __init__(self, mark=lambda: "", path: Path | None = None, log_path: Path | None = None):
-        self.mark = mark
+    def __init__(self, mark=lambda: "", path: Path | None = None, log_path: Path | None = None,
+                 mark_ok=lambda stored: stored == ""):
+        self.mark, self.mark_ok = mark, mark_ok
         self.path, self.log_path = path, log_path
         self.lock = threading.Lock()
         now = time.time()
-        self.items: dict[str, dict] = {k: v for k, v in (read_json(path, {}) if path else {}).items()
-                                       if v.get("expires", 0) > now}
+        saved = read_json(path, {}) if path else {}
+        self.items: dict[str, dict] = {k: v for k, v in saved.items()
+                                       if v.get("expires", 0) > now and mark_ok(v.get("pp", ""))}
+        if len(self.items) < len(saved):   # sign-ins that no longer work don't stay in the file
+            self._save()
         self.links: dict[str, float] = {}   # one-time sign-in links (on a computer), as fingerprints
         self.log: list[dict] = read_json(log_path, []) if log_path else []
 
@@ -316,7 +321,7 @@ class Sessions:
         if not token:
             return None
         s = self.items.get(token_key(token))
-        if s and s["expires"] > time.time() and hmac.compare_digest(s["pp"], self.mark()):
+        if s and s["expires"] > time.time() and self.mark_ok(s["pp"]):
             if time.time() - s.get("seen", 0) > 60:
                 s["seen"] = time.time()
                 if s.get("remember"):
