@@ -66,7 +66,7 @@ from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from . import ask, auth, changes, pages as page_html, web
-from .store import private_write, read_json
+from .store import mark_ok, passphrase_mark, private_write, read_json
 from .unlock import Locked, UnlockManager, UnlockRefused, VaultSpec
 from .vault import keys, tree
 
@@ -572,10 +572,11 @@ def build_server(remote: bool) -> MCPServer:
     lockout = auth.Lockout()
     check = lambda passphrase: auth.passphrase_ok(passphrase, config())
     provider = PROVIDER = auth.PassphraseOAuth(public, hosts, OAUTH_FILE, check, lockout)
-    mark = lambda: hashlib.sha256((config().get("LOGIN_HASH") or config().get("LOGIN_PASSPHRASE") or "").encode()).hexdigest()[:16]
+    mark = lambda: passphrase_mark(config())
     secure = public.startswith("https://")
     _center = web.Center(lambda s: journal(s), settings_view, settings_save, hosted=True, check=check, lockout=lockout,
-                         provider=provider, secure=secure, mark=mark, sessions_file=STATE_DIR / "sessions.json",
+                         provider=provider, secure=secure, mark=mark,
+                         mark_ok=lambda stored: mark_ok(stored, config()), sessions_file=STATE_DIR / "sessions.json",
                          log_file=STATE_DIR / "signins.json", lock_all=lock_everything,
                          health=lambda s: full_health(s), fingerprints=lambda s: fingerprints(s),
                          readlog=lambda s: readlog(s), log_read=lambda *a, **k: log_read(*a, **k))
