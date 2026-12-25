@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.13 (2026-12-25)
 
 - Security: the sign-ins you asked to remember on the control center of the web version are stored in a safer way.
 - After this update, sign in to the control center of the web version once more if your passphrase is set as `LOGIN_PASSPHRASE`. With `LOGIN_HASH` (from `set-passphrase`) you stay signed in. Connected AI apps stay connected, and your passphrase stays the same.
+- Two libraries are updated: `cryptography` to 51.0.1 and `wsgidav` to 4.4.1.
 
 ## 0.1.12 (2026-11-25)
 
